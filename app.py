@@ -3,6 +3,7 @@
 Run:  python app.py      ->  http://127.0.0.1:5000   (binds to localhost only)
 """
 import io
+import hmac
 import os
 
 from flask import Flask, Response, jsonify, render_template, request, send_file
@@ -14,6 +15,31 @@ import report
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024 * 1024
 ALLOW_PRIVATE = os.environ.get("MALSCOPE_ALLOW_PRIVATE") == "1"
+REQUIRE_AUTH = os.environ.get("MALSCOPE_REQUIRE_AUTH") == "1"
+ACCESS_USERNAME = os.environ.get("MALSCOPE_ACCESS_USERNAME", "")
+ACCESS_PASSWORD = os.environ.get("MALSCOPE_ACCESS_PASSWORD", "")
+
+
+@app.before_request
+def require_access_auth():
+    if not REQUIRE_AUTH or request.path == "/healthz":
+        return None
+    if not ACCESS_USERNAME or not ACCESS_PASSWORD:
+        return "Hosting authentication is not configured", 503
+
+    auth = request.authorization
+    if (auth and hmac.compare_digest(auth.username or "", ACCESS_USERNAME)
+            and hmac.compare_digest(auth.password or "", ACCESS_PASSWORD)):
+        return None
+    return Response(
+        "Authentication required", 401,
+        {"WWW-Authenticate": 'Basic realm="MalScope"'},
+    )
+
+
+@app.get("/healthz")
+def healthz():
+    return jsonify(status="ok")
 
 
 @app.get("/")

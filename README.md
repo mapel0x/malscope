@@ -9,6 +9,12 @@ pip install flask requests beautifulsoup4 networkx reportlab
 python app.py          # buka http://127.0.0.1:5000
 ```
 
+## Hosting Flask di Render
+
+Repository ini menyertakan `render.yaml` untuk Render Blueprint. Hubungkan repository `mapel0x/malscope` di Render, pilih **New Blueprint Instance**, lalu masukkan username dan password aplikasi saat diminta. Aplikasi memakai Basic Auth untuk melindungi UI dan API. Database server dibuat kosong di disk persisten; database lokal tidak diunggah.
+
+Blueprint memakai region Singapore, satu instance Starter, dan disk 2 GB untuk SQLite. Render memerlukan layanan web berbayar untuk disk persisten. Harga yang tertera saat ini mulai dari US$7/bulan untuk compute Starter dan US$0.25/GB/bulan untuk disk; penggunaan bandwidth di atas kuota dapat menambah biaya. Tinjau tagihan di Render sebelum membuat service.
+
 Opsional (environment variable):
 - `MALSCOPE_ALLOW_PRIVATE=1` : izinkan inspeksi URL ke IP privat/lab (default diblokir, mencegah SSRF).
 - `MALSCOPE_TOR_PROXY=socks5h://127.0.0.1:9050` : aktifkan fetch sumber `.onion` yang Anda daftarkan sendiri (butuh `pip install requests[socks]` dan Tor lokal).
