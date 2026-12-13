@@ -533,12 +533,13 @@
     <div class="kpi"><b style="color:var(--warn)">${sus}</b><small>Suspicious</small></div>
     <div class="kpi"><b>${ips}</b><small>Unique IPs</small></div>
     <div class="kpi"><b style="color:#ff7a00">${(d.graph?.shared_infra || []).length}</b><small>Shared Infra Nodes</small></div>`;
-      $('urltbl').innerHTML = '<tr><th>URL</th><th>Verdict</th><th>Score</th><th>HTTP / TLS</th><th>IPs</th><th>Flags / Findings</th></tr>' +
+      $('urltbl').innerHTML = '<tr><th>URL</th><th>Verdict</th><th>Score</th><th>ML class</th><th>HTTP / TLS</th><th>IPs</th><th>Flags / Findings</th></tr>' +
         d.results.map(r => {
           const tls = r.tls?.issuer ? ` | TLS: ${r.tls.issuer}` : '';
           const http = r.http?.status ?? r.error ?? '-';
+          const ml = r.ml ? `${r.ml.label} (${Math.round(r.ml.probability * 100)}%)` : 'not trained';
           return `<tr><td><code>${esc(r.url)}</code>${r.page?.title ? `<br><small>${esc(r.page.title)}</small>` : ''}</td>
-    <td>${vb(r.verdict)}</td><td>${r.score}</td><td>${esc(http)}${esc(tls)}</td>
+    <td>${vb(r.verdict)}</td><td>${r.score}</td><td>${esc(ml)}</td><td>${esc(http)}${esc(tls)}</td>
     <td>${esc((r.dns?.ips || []).join(', '))}</td>
     <td>${esc([...r.flags, ...(r.findings || []).map(f => f.id)].join('; '))}</td></tr>`;
         }).join('');

@@ -4,3 +4,4 @@ beautifulsoup4
 networkx
 reportlab
 gunicorn
+scikit-learn

@@ -7,6 +7,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import hashlib
+import os
 import io
 import ipaddress
 import math
@@ -25,6 +26,47 @@ MAX_FETCH = 2 * 1024 * 1024        # 2 MB per fetched page
 MAX_ZIP_MEMBERS = 500
 MAX_MEMBER_SIZE = 5 * 1024 * 1024
 UA = "MalScope/1.1 (+local audit & reversing tool)"
+URL_MODEL_PATH = os.environ.get(
+    "MALSCOPE_URL_MODEL",
+    os.path.join(os.path.dirname(__file__), "models", "url_threat.joblib"),
+)
+_URL_MODEL = None
+_URL_MODEL_LOADED = False
+
+
+def classify_url_ml(url: str):
+    """Return the optional learned phishing prediction without changing rule scores."""
+    global _URL_MODEL, _URL_MODEL_LOADED
+    if not _URL_MODEL_LOADED:
+        _URL_MODEL_LOADED = True
+        if os.path.isfile(URL_MODEL_PATH):
+            try:
+                import joblib
+                _URL_MODEL = joblib.load(URL_MODEL_PATH)
+            except Exception:
+                _URL_MODEL = None
+    if _URL_MODEL is None:
+        return None
+    try:
+        probabilities = _URL_MODEL.predict_proba([url])[0]
+        classes = list(_URL_MODEL.classes_)
+        class_probabilities = {
+            ("benign" if label == "legitimate" else str(label)): float(probability)
+            for label, probability in zip(classes, probabilities)
+        }
+        predicted_label = max(class_probabilities, key=class_probabilities.get)
+        return {
+            "label": predicted_label,
+            "probability": round(class_probabilities[predicted_label], 4),
+            "class_probabilities": {
+                label: round(probability, 4)
+                for label, probability in class_probabilities.items()
+            },
+            "phishing_probability": round(class_probabilities.get("phishing", 0.0), 4),
+            "malware_probability": round(class_probabilities.get("malware", 0.0), 4),
+        }
+    except Exception:
+        return None
 
 # ---------------------------------------------------------------- rules
 # (id, severity 1-10, description, regex, flags)
@@ -588,6 +630,9 @@ def inspect_tls(host: str, port: int = 443) -> dict:
 def inspect_url(url: str, allow_private=False) -> dict:
     url = url.strip()
     out = {"url": url, "flags": [], "score": 0, "dns": {}, "tls": {}, "http": {}, "page": {}, "findings": []}
+    ml_result = classify_url_ml(url)
+    if ml_result is not None:
+        out["ml"] = ml_result
     try:
         flags, score = url_heuristics(url)
         out["flags"], out["score"] = flags, score

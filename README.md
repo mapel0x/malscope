@@ -39,6 +39,28 @@ Opsional (environment variable):
 
 Agen menyediakan mesin pelabelannya (heuristik offline, cepat). Isi 1 juta item harus datang dari sumber nyata: daftar blocklist publik, hasil scraping, atau dataset publik. Label saat ini berbasis aturan (`unknown/suspicious/malicious` + tag), jadi sebutkan keterbatasan ini saat presentasi dan, kalau sempat, validasi sampel acak secara manual untuk mengukur akurasi.
 
+## Training URL phishing
+
+Baseline dua kelas dapat dilatih dari kolom URL mentah PhiUSIIL; label `0` adalah phishing dan `1` legitimate. Dataset berisi 235.795 URL berlabel dan berlisensi CC BY 4.0. Beri atribusi ke Prasad & Chandra (2024), UCI Machine Learning Repository, DOI `10.1016/j.cose.2023.103545`.
+
+Simpan CSV dari [UCI PhiUSIIL](https://archive.ics.uci.edu/dataset/967/phiusil+phishing+url+dataset) di `data/training/PhiUSIIL_Phishing_URL_Dataset.csv`, lalu jalankan:
+
+```sh
+pip install -r requirements.txt
+python train_url_model.py
+```
+
+Untuk training tiga kelas yang menjadi model utama MalScope, gunakan DeepURLBench:
+
+```sh
+pip install -r requirements-training.txt
+python train_multiclass_url_model.py
+```
+
+Skrip membaca shard DeepURLBench dari `data/training/deepurlbench/urls_without_dns/`, mengambil sampel seimbang, lalu memisahkan train/test berdasarkan `first_seen` (sebelum/ sesudah 1 September 2022). Dataset berisi kelas benign, phishing, dan malware. Lisensinya CC BY-NC 4.0, jadi penggunaannya dibatasi untuk non-komersial; beri atribusi ke [DeepURLBench](https://github.com/deepinstinct-algo/DeepURLBench). Model utama disimpan lokal sebagai `models/url_threat.joblib`; dataset, model, dan metrik tidak masuk Git. Mulai ulang MalScope setelah training. Kolom ML menampilkan kelas dan probabilitas model di samping verdict heuristik.
+
+Pada sampel uji temporal lokal 75.000 URL, model awal mencapai akurasi 72,3% dan macro-F1 0,713. Recall phishing 48,6%, malware 77,3%, dan benign 90,9%. Karena recall phishing masih rendah dan sampel training seimbang, probabilitas belum terkalibrasi untuk prevalensi ancaman di dunia nyata. Perlakukan prediksi ML sebagai sinyal tambahan; verdict heuristik tetap ditampilkan terpisah.
+
 ## Lab Hyper-V (aman)
 
 1. Buat **Internal Switch** (bukan External) bernama `MalLab`, tanpa internet langsung.

@@ -1,3 +1,6 @@
 __pycache__/
 *.py[cod]
 data/labels.db*
+data/training/
+models/*.joblib
+models/*_metrics.json
