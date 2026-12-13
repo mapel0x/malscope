@@ -54,6 +54,7 @@ Untuk training tiga kelas yang menjadi model utama MalScope, gunakan DeepURLBenc
 
 ```sh
 pip install -r requirements-training.txt
+python download_deepurlbench.py
 python train_multiclass_url_model.py
 ```
 
