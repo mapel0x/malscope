@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <title>MalScope - Malware Audit & Reversing</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    :root {
+      --bg: #0d141c;
+      --card: #151f2b;
+      --card2: #1a2736;
+      --ink: #e6edf3;
+      --mut: #8b9bab;
+      --acc: #3fb4ff;
+      --bad: #e5534b;
+      --warn: #e3a008;
+      --ok: #3fb950;
+      --pur: #b392f0;
+      --teal: #39c5bb;
+      --line: #263445
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.5 system-ui, sans-serif
+    }
+
+    header {
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: .3px
+    }
+
+    .pill {
+      background: var(--card2);
+      border: 1px solid var(--line);
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      color: var(--mut)
+    }
+
+    nav {
+      display: flex;
+      gap: 4px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--line);
+      overflow-x: auto
+    }
+
+    nav button {
+      background: none;
+      border: 0;
+      color: var(--mut);
+      padding: 12px 14px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      font-size: 14px;
+      white-space: nowrap
+    }
+
+    nav button.on {
+      color: var(--ink);
+      border-color: var(--acc)
+    }
+
+    main {
+      padding: 20px 24px;
+      max-width: 1280px
+    }
+
+    section {
+      display: none
+    }
+
+    section.on {
+      display: block
+    }
+
+    textarea,
+    input[type=text],
+    select {
+      background: var(--card);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 8px;
+      font: 13px ui-monospace, monospace
+    }
+
+    textarea,
+    input[type=text] {
+      width: 100%
+    }
+
+    button.go {
+      background: var(--acc);
+      color: #04202f;
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin: 8px 8px 8px 0
+    }
+
+    button.alt {
+      background: var(--card);
+      color: var(--ink);
+      border: 1px solid var(--line)
+    }
+
+    .drop {
+      border: 2px dashed var(--line);
+      border-radius: 8px;
+      padding: 26px;
+      text-align: center;
+      color: var(--mut);
+      margin-bottom: 8px
+    }
+
+    .drop.hot {
+      border-color: var(--acc);
+      color: var(--ink)
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      font-size: 13px
+    }
+
+    th {
+      color: var(--mut);
+      font-weight: 500
+    }
+
+    .v {
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-block
+    }
+
+    .malicious {
+      background: #5b1f1c;
+      color: #ff9b94
+    }
+
+    .suspicious {
+      background: #54400a;
+      color: #f5c44b
+    }
+
+    .clean-ish,
+    .unknown {
+      background: #173d22;
+      color: #7ee28f
+    }
+
+    .error {
+      background: #333;
+      color: #aaa
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 10px 0
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin: 10px 0
+    }
+
+    .kpi {
+      background: var(--card2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px
+    }
+
+    .kpi b {
+      font-size: 18px;
+      display: block
+    }
+
+    .kpi small {
+      color: var(--mut)
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap
+    }
+
+    code {
+      font: 12px ui-monospace, monospace;
+      color: #9ecbff;
+      word-break: break-all
+    }
+
+    pre {
+      background: #0a1017;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px;
+      overflow: auto;
+      max-height: 180px;
+      font: 12px ui-monospace, monospace;
+      color: #c9d6e2
+    }
+
+    #gwrap {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      height: 540px;
+      position: relative;
+      overflow: hidden
+    }
+
+    #gsvg {
+      width: 100%;
+      height: 100%
+    }
+
+    .legend span {
+      margin-right: 14px;
+      color: var(--mut);
+      font-size: 12px
+    }
+
+    .bar {
+      height: 14px;
+      background: var(--line);
+      border-radius: 7px;
+      overflow: hidden
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      background: var(--acc);
+      transition: width .3s
+    }
+
+    .mut {
+      color: var(--mut)
+    }
+
+    small {
+      color: var(--mut)
+    }
+
+    a.ext {
+      color: var(--acc);
+      text-decoration: none;
+      font-size: 12px;
+      margin-right: 8px
+    }
+
+    details {
+      margin-top: 6px
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--acc);
+      font-size: 13px
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>MalScope</h1>
+    <span class="pill">127.0.0.1 only</span>
+    <span class="pill">Static Reversing</span>
+    <span class="pill">No External APIs</span>
+    <span class="pill" id="torpill">Tor: checking...</span>
+  </header>
+  <nav id="nav">
+    <button data-t="urls" class="on">URL batch</button>
+    <button data-t="scan">Source / file reversing</button>
+    <button data-t="graph">VTGraph explorer</button>
+    <button data-t="agent">Labelling agent</button>
+    <button data-t="osint">Deep/Dark OSINT</button>
+    <button data-t="report">PDF report</button>
+  </nav>
+  <main>
+
+    <section id="urls" class="on">
+      <p class="mut">Batch URL inspection (never single-only; up to 200 URLs in parallel): DNS, PTR, TLS
+        certificates/SANs, redirects, security headers, HTML structure, and static content rules.</p>
+      <textarea id="urlbox" rows="6"
+        placeholder="https://example.com&#10;https://www.iana.org&#10;http://login-secure-update.xyz/index.php"></textarea>
+      <div class="row">
+        <button class="go" onclick="runUrls()">Inspect batch</button>
+        <button class="go alt" onclick="fillSampleUrls()">Load sample batch</button>
+        <span id="urlstat" class="mut"></span>
+      </div>
+      <div id="urlkpis" class="grid"></div>
+      <table id="urltbl"></table>
+    </section>
+
+    <section id="scan">
+      <div class="drop" id="drop">Drop files here (source code, scripts, PE/ELF binaries, ZIP) or <label
+          style="color:var(--acc);cursor:pointer">browse<input type="file" id="fi" multiple hidden></label></div>
+      <small>100% static reversing in memory. Nothing is executed. ZIP archives are unpacked in memory and scanned per
+        member.</small>
+      <p>Or file URLs (one per line):</p><textarea id="furls" rows="3"></textarea>
+      <div class="row">
+        <button class="go" onclick="runScan()">Deep scan &amp; reverse</button>
+        <button class="go alt" onclick="clearFiles()">Clear files</button>
+        <span id="scanstat" class="mut"></span>
+      </div>
+      <div id="scanout"></div>
+    </section>
+
+    <section id="graph">
+      <p class="mut">VTGraph-style infrastructure map from the last URL batch: URL → domain → IP → PTR, /24 subnets, TLS
+        certificates &amp; SANs, aliases, redirects, external scripts. Orange = shared infrastructure (degree &gt; 1).
+      </p>
+      <div class="row" style="margin-bottom:8px">
+        <select id="gfilter" onchange="drawGraph()">
+          <option value="all">All node types</option>
+          <option value="domain">Domains</option>
+          <option value="ip">IPs</option>
+          <option value="cert">TLS Certs</option>
+          <option value="subnet">/24 Subnets</option>
+          <option value="url">URLs</option>
+        </select>
+        <input type="text" id="gsearch" placeholder="Filter node text..." oninput="drawGraph()" style="width:220px">
+        <button class="go alt" onclick="drawGraph()" style="margin:0">Re-layout</button>
+        <button class="go alt" onclick="exportGraph()" style="margin:0">Export Graph JSON</button>
+      </div>
+      <div class="legend">
+        <span style="color:#3fb4ff">● domain</span>
+        <span style="color:#e3a008">● ip</span>
+        <span style="color:#b392f0">● cert</span>
+        <span style="color:#39c5bb">● /24 subnet</span>
+        <span style="color:#8b9bab">● url</span>
+        <span style="color:#ff7a00">● shared infra</span>
+      </div>
+      <div id="gwrap"><svg id="gsvg"></svg></div>
+      <div id="gshared" class="card mut">Shared infrastructure: none</div>
+      <div id="ginfo" class="card mut">Click a node to inspect relationships.</div>
+    </section>
+
+    <section id="agent">
+      <div class="card">
+        <b>Progress to 1,000,000 labelled items</b>
+        <div class="bar" style="margin:8px 0"><i id="abar" style="width:0"></i></div>
+        <div id="astat" class="mut"></div>
+      </div>
+      <div class="row">
+        <button class="go" onclick="ag('start')">Start agent</button>
+        <button class="go alt" onclick="ag('stop')">Stop</button>
+        <a href="/api/export"><button class="go alt" type="button">Export All CSV</button></a>
+        <a href="/api/export?label=malicious"><button class="go alt" type="button">Export Malicious CSV</button></a>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1fr">
+        <div class="card">
+          <b>Add indicators manually</b>
+          <textarea id="aval" rows="4"
+            placeholder="http://bad-login.xyz/gate.php&#10;198.51.100.42&#10;e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            style="margin-top:6px"></textarea>
+          <button class="go" onclick="agSubmit()">Queue indicators</button>
+        </div>
+        <div class="card">
+          <b>Load local indicator list (blocking stream, 0 drops)</b>
+          <input type="text" id="apath" placeholder="/path/to/feeds/phishing_links.txt" style="margin:6px 0">
+          <div class="row">
+            <label class="mut">Ground truth:</label>
+            <select id="atruth">
+              <option value="">None (unlabelled)</option>
+              <option value="malicious">malicious</option>
+              <option value="benign">benign</option>
+            </select>
+            <button class="go" onclick="agLoad()">Load file</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <b>Sample labelled items</b>
+          <div class="row">
+            <select id="slabel" onchange="loadSample()">
+              <option value="">All labels</option>
+              <option value="malicious">malicious</option>
+              <option value="suspicious">suspicious</option>
+              <option value="unknown">unknown</option>
+            </select>
+            <select id="skind" onchange="loadSample()">
+              <option value="">All kinds</option>
+              <option value="url">url</option>
+              <option value="domain">domain</option>
+              <option value="ip">ip</option>
+              <option value="hash">hash</option>
+            </select>
+            <input type="text" id="sq" placeholder="Search value..." style="width:180px"
+              onkeydown="if(event.key==='Enter')loadSample()">
+            <button class="go alt" onclick="loadSample()" style="margin:0">Refresh</button>
+          </div>
+        </div>
+        <table id="stbl"></table>
+      </div>
+    </section>
+
+    <section id="osint">
+      <p class="mut">No third-party APIs. Deep &amp; Dark OSINT via direct fetch, push-scraping (depth 0-2), and search
+        dorks. Honours <code>robots.txt</code> (optional override) and rate-limits 2s/host. Supports <code>.onion</code>
+        via <code>MALSCOPE_TOR_PROXY</code>.</p>
+      <div class="card">
+        <b>Push Scraper (Deep / Dark OSINT &rarr; Labelling Agent)</b>
+        <textarea id="srcs" rows="3"
+          placeholder="https://example.org/ioc-feed.txt&#10;http://exampledarksite.onion/leaks.txt"
+          style="margin-top:6px"></textarea>
+        <div class="row" style="margin-top:6px">
+          <label class="mut">Crawl depth:</label>
+          <select id="osdepth">
+            <option value="0">0 (seed only)</option>
+            <option value="1" selected>1 (push 1 hop)</option>
+            <option value="2">2 (push 2 hops)</option>
+          </select>
+          <label class="mut">Max pages/seed:</label>
+          <select id="osmax">
+            <option value="3">3</option>
+            <option value="5" selected>5</option>
+            <option value="10">10</option>
+          </select>
+          <label class="mut"><input type="checkbox" id="osrobots" checked> Respect robots.txt</label>
+          <button class="go" onclick="scrape()">Push scrape &amp; queue</button>
+        </div>
+        <div id="scrout"></div>
+      </div>
+      <div class="card">
+        <b>Categorized Dork Builder (DuckDuckGo / Google / Ahmia)</b>
+        <div class="row" style="margin:6px 0">
+          <input type="text" id="topic" value="malware" style="width:260px">
+          <button class="go alt" onclick="dorks()" style="margin:0">Generate dorks</button>
+          <button class="go alt" onclick="copyDorks()" style="margin:0">Copy all</button>
+        </div>
+        <div id="dorkout"></div>
+      </div>
+    </section>
+
+    <section id="report">
+      <p class="mut">Exports file-reversing results, URL batch inspection, VTGraph infrastructure map, and Labelling
+        Agent corpus summary into a single PDF.</p>
+      <label class="mut" style="display:block;margin-bottom:8px"><input type="checkbox" id="repagent" checked> Include
+        Labelling Agent 1M corpus statistics</label>
+      <button class="go" onclick="pdf()">Download PDF report</button><span id="repstat" class="mut"></span>
+    </section>
+  </main>
+
+  <script>
+    const S = { files: [], urls: [], graph: null, dorks: [] };
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const vb = v => `<span class="v ${esc(v)}">${esc(v)}</span>`;
+
+    document.querySelectorAll('#nav button').forEach(b => b.onclick = () => {
+      document.querySelectorAll('#nav button,section').forEach(e => e.classList.remove('on'));
+      b.classList.add('on'); $(b.dataset.t).classList.add('on');
+      if (b.dataset.t == 'graph') drawGraph();
+      if (b.dataset.t == 'agent') { poll(); loadSample(); }
+    });
+
+    async function post(u, b) { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); return r.json(); }
+
+    (async function checkTor() {
+      try {
+        const d = await (await fetch('/api/osint/status')).json();
+        const t = d.tor || {};
+        $('torpill').textContent = t.configured ? (t.reachable ? `Tor: connected (${t.proxy})` : `Tor: configured but unreachable (${t.proxy})`) : 'Tor: clearnet only (set MALSCOPE_TOR_PROXY)';
+      } catch (e) { $('torpill').textContent = 'Tor: unknown'; }
+    })();
+
+    function fillSampleUrls() {
+      $('urlbox').value = 'https://example.com\nhttps://www.iana.org\nhttps://github.com\nhttps://www.python.org\nhttp://login-verify-update.xyz/gate.php';
+    }
+
+    async function runUrls() {
+      const urls = $('urlbox').value.split('\n').map(s => s.trim()).filter(Boolean);
+      if (!urls.length) return;
+      if (urls.length === 1) $('urlstat').textContent = 'Tip: MalScope is designed for batch URL inspection (add 2+ URLs to map shared infra). Inspecting 1 URL...';
+      else $('urlstat').textContent = `inspecting ${urls.length} URLs in parallel...`;
+      const d = await post('/api/urls', { urls });
+      if (d.error) { $('urlstat').textContent = d.error; return; }
+      S.urls = d.results; S.graph = d.graph;
+      $('urlstat').textContent = `done - ${d.results.length} URLs inspected`;
+      const mal = d.results.filter(r => r.verdict === 'malicious').length;
+      const sus = d.results.filter(r => r.verdict === 'suspicious').length;
+      const ips = new Set(d.results.flatMap(r => r.dns?.ips || [])).size;
+      $('urlkpis').innerHTML = `
+    <div class="kpi"><b>${d.results.length}</b><small>Inspected URLs</small></div>
+    <div class="kpi"><b style="color:var(--bad)">${mal}</b><small>Malicious</small></div>
+    <div class="kpi"><b style="color:var(--warn)">${sus}</b><small>Suspicious</small></div>
+    <div class="kpi"><b>${ips}</b><small>Unique IPs</small></div>
+    <div class="kpi"><b style="color:#ff7a00">${(d.graph?.shared_infra || []).length}</b><small>Shared Infra Nodes</small></div>`;
+      $('urltbl').innerHTML = '<tr><th>URL</th><th>Verdict</th><th>Score</th><th>HTTP / TLS</th><th>IPs</th><th>Flags / Findings</th></tr>' +
+        d.results.map(r => {
+          const tls = r.tls?.issuer ? ` | TLS: ${r.tls.issuer}` : '';
+          const http = r.http?.status ?? r.error ?? '-';
+          return `<tr><td><code>${esc(r.url)}</code>${r.page?.title ? `<br><small>${esc(r.page.title)}</small>` : ''}</td>
+    <td>${vb(r.verdict)}</td><td>${r.score}</td><td>${esc(http)}${esc(tls)}</td>
+    <td>${esc((r.dns?.ips || []).join(', '))}</td>
+    <td>${esc([...r.flags, ...(r.findings || []).map(f => f.id)].join('; '))}</td></tr>`;
+        }).join('');
+    }
+
+    const drop = $('drop'); let dropped = [];
+    ['dragover', 'dragenter'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('hot') }));
+    ['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('hot') }));
+    drop.addEventListener('drop', ev => { dropped = [...dropped, ...ev.dataTransfer.files]; drop.firstChild.textContent = dropped.length + ' file(s) ready - '; });
+    $('fi').onchange = e => { dropped = [...dropped, ...e.target.files]; drop.firstChild.textContent = dropped.length + ' file(s) ready - '; };
+    function clearFiles() { dropped = []; $('fi').value = ''; drop.firstChild.textContent = 'Drop files here (source code, scripts, PE/ELF binaries, ZIP) or '; $('scanout').innerHTML = ''; }
+
+    async function runScan() {
+      const fd = new FormData(); dropped.forEach(f => fd.append('files', f)); fd.append('file_urls', $('furls').value);
+      $('scanstat').textContent = 'reversing...';
+      const d = await (await fetch('/api/scan', { method: 'POST', body: fd })).json(); S.files = d.results; $('scanstat').textContent = 'done';
+      $('scanout').innerHTML = d.results.map(f => `<div class="card">
+    <div class="row" style="justify-content:space-between"><b>${esc(f.name)}</b><span>${vb(f.verdict)} <b>${f.score}/100</b></span></div>
+    <div class="mut">${esc(f.type)} | ${f.size.toLocaleString()} B | entropy ${f.entropy}</div>
+    ${f.error ? `<div style="color:var(--bad)">${esc(f.error)}</div>` : ''}
+    <div><code>MD5 ${esc(f.hashes?.md5 || '')} | SHA256 ${esc(f.hashes?.sha256 || '')}</code></div>
+    ${(f.findings || []).length ? '<table><tr><th>Rule</th><th>Sev</th><th>Description</th><th>Match</th></tr>' + f.findings.map(x => `<tr><td>${esc(x.id)}</td><td>${x.severity}</td><td>${esc(x.description)}</td><td><code>${esc(x.match)}</code></td></tr>`).join('') + '</table>' : '<div class="mut">No rule hits.</div>'}
+    ${(f.decoded_blobs || []).length ? `<details open><summary>Decoded obfuscated payloads (${f.decoded_blobs.length})</summary><table><tr><th>Encoding</th><th>Rule hits</th><th>Decoded preview</th></tr>` + f.decoded_blobs.map(b => `<tr><td>${esc(b.encoding)}</td><td>${esc((b.rule_hits || []).join(', ') || '-')}</td><td><code>${esc(b.decoded)}</code></td></tr>`).join('') + '</table></details>' : ''}
+    ${f.pe ? `<details open><summary>PE Reversing: ${esc(f.pe.machine)} | ${esc(f.pe.subsystem)} | Entry ${esc(f.pe.entry_point)} | Compile ${esc(f.pe.compile_time_utc)}</summary>
+      ${Object.keys(f.pe.suspicious_imports || {}).length ? '<div style="margin:6px 0"><b>Suspicious Imported APIs:</b> ' + Object.entries(f.pe.suspicious_imports).map(([k, v]) => `<span class="pill">${esc(k)}: ${esc(v.join(', '))}</span>`).join(' ') + '</div>' : ''}
+      <table><tr><th>Section</th><th>VirtSize</th><th>RawSize</th><th>Entropy</th><th>Perms</th></tr>${f.pe.sections.map(s => `<tr><td><code>${esc(s.name)}</code></td><td>${s.virtual_size}</td><td>${s.raw_size}</td><td>${s.entropy}</td><td>${s.executable ? 'X' : ''}${s.writable ? 'W' : ''}</td></tr>`).join('')}</table>
+      ${Object.keys(f.pe.imports || {}).length ? `<details><summary>Import DLLs (${Object.keys(f.pe.imports).length})</summary><pre>${esc(JSON.stringify(f.pe.imports, null, 2))}</pre></details>` : ''}
+    </details>`: ''}
+    ${f.elf ? `<details open><summary>ELF Reversing: ${esc(f.elf.class)} ${esc(f.elf.machine)} (${esc(f.elf.endian)}) | ${esc(f.elf.type)} | Entry ${esc(f.elf.entry_point)} | Stripped: ${f.elf.stripped}</summary>
+      <table><tr><th>Section</th><th>Size</th><th>Entropy</th><th>Flags</th></tr>${f.elf.sections.map(s => `<tr><td><code>${esc(s.name)}</code></td><td>${s.raw_size}</td><td>${s.entropy}</td><td>${s.executable ? 'X' : ''}${s.writable ? 'W' : ''}</td></tr>`).join('')}</table>
+    </details>`: ''}
+    ${f.iocs && Object.values(f.iocs).some(v => v.length) ? `<details><summary>Extracted IOCs</summary><pre>${esc(JSON.stringify(Object.fromEntries(Object.entries(f.iocs).filter(([, v]) => v.length)), null, 2))}</pre></details>` : ''}
+    ${f.strings ? `<details><summary>Categorized Strings (${(f.strings.sample || []).length} sample)</summary><pre>${esc(JSON.stringify(f.strings, null, 2))}</pre></details>` : ''}
+    ${f.members ? `<details><summary>${f.members.length} archive members</summary><table>${f.members.map(m => `<tr><td>${esc(m.name)}</td><td>${vb(m.verdict)}</td><td>${m.score}</td></tr>`).join('')}</table></details>` : ''}
+  </div>`).join('');
+    }
+
+    function exportGraph() {
+      if (!S.graph) return;
+      const b = new Blob([JSON.stringify(S.graph, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'malscope-graph.json'; a.click();
+    }
+
+    function drawGraph() {
+      const svg = $('gsvg'), g = S.graph; svg.innerHTML = '';
+      if (!g || !g.nodes.length) { svg.innerHTML = '<text x="20" y="30" fill="#8b9bab">Run a URL batch first.</text>'; return; }
+      $('gshared').innerHTML = '<b>Shared infrastructure:</b> ' + (g.shared_infra?.length ? g.shared_infra.map(x => `<code>${esc(x)}</code>`).join(', ') : 'none detected in this batch');
+      const fk = $('gfilter').value, sq = $('gsearch').value.trim().toLowerCase();
+      const keep = new Set(g.nodes.filter(n => (fk === 'all' || n.kind === fk) && (!sq || n.id.toLowerCase().includes(sq))).map(n => n.id));
+      const W = svg.clientWidth, H = svg.clientHeight, col = { domain: '#3fb4ff', ip: '#e3a008', url: '#8b9bab', cert: '#b392f0', subnet: '#39c5bb' };
+      const N = g.nodes.filter(n => keep.has(n.id)).map((n, i) => ({ ...n, x: W / 2 + Math.cos(i) * 160, y: H / 2 + Math.sin(i) * 160, vx: 0, vy: 0 }));
+      const idx = Object.fromEntries(N.map((n, i) => [n.id, i]));
+      const E = g.edges.filter(e => idx[e.source] != null && idx[e.target] != null).map(e => ({ a: N[idx[e.source]], b: N[idx[e.target]], rel: e.rel }));
+      const NS = 'http://www.w3.org/2000/svg';
+      const lines = E.map(e => { const l = document.createElementNS(NS, 'line'); l.setAttribute('stroke', '#2f4256'); svg.appendChild(l); return l });
+      const circ = N.map(n => {
+        const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', 6 + Math.min(10, n.degree * 2));
+        c.setAttribute('fill', g.shared_infra.includes(n.id) ? '#ff7a00' : (col[n.kind] || '#8b9bab')); c.style.cursor = 'grab'; svg.appendChild(c);
+        c.onclick = () => { $('ginfo').innerHTML = `<b>${esc(n.kind)}</b> <code>${esc(n.id)}</code> (degree ${n.degree})<br>connections: ` + E.filter(e => e.a == n || e.b == n).map(e => esc((e.a == n ? e.b : e.a).id) + ' <small>(' + esc(e.rel) + ')</small>').join(', ') };
+        c.onmousedown = ev => {
+          n.drag = true; const mv = m => { const r = svg.getBoundingClientRect(); n.x = m.clientX - r.left; n.y = m.clientY - r.top; };
+          const up = () => { n.drag = false; removeEventListener('mousemove', mv); removeEventListener('mouseup', up) }; addEventListener('mousemove', mv); addEventListener('mouseup', up)
+        }; return c
+      });
+      const txt = N.map(n => { const t = document.createElementNS(NS, 'text'); t.setAttribute('fill', '#c9d6e2'); t.setAttribute('font-size', '10'); t.textContent = n.id.length > 32 ? n.id.slice(0, 30) + '…' : n.id; svg.appendChild(t); return t });
+      let it = 0; (function tick() {
+        for (const a of N) for (const b of N) if (a !== b) { let dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy) || 1, f = 2000 / (d * d); a.vx += dx / d * f; a.vy += dy / d * f; }
+        for (const e of E) { let dx = e.b.x - e.a.x, dy = e.b.y - e.a.y, d = Math.hypot(dx, dy) || 1, f = (d - 95) * 0.02; e.a.vx += dx / d * f; e.a.vy += dy / d * f; e.b.vx -= dx / d * f; e.b.vy -= dy / d * f; }
+        for (const n of N) { if (!n.drag) { n.vx += (W / 2 - n.x) * 0.004; n.vy += (H / 2 - n.y) * 0.004; n.x += n.vx * 0.5; n.y += n.vy * 0.5; } n.vx *= 0.8; n.vy *= 0.8; n.x = Math.max(12, Math.min(W - 12, n.x)); n.y = Math.max(12, Math.min(H - 12, n.y)); }
+        E.forEach((e, i) => { lines[i].setAttribute('x1', e.a.x); lines[i].setAttribute('y1', e.a.y); lines[i].setAttribute('x2', e.b.x); lines[i].setAttribute('y2', e.b.y) });
+        N.forEach((n, i) => { circ[i].setAttribute('cx', n.x); circ[i].setAttribute('cy', n.y); txt[i].setAttribute('x', n.x + 10); txt[i].setAttribute('y', n.y + 4) });
+        if (it++ < 1500 && $('graph').classList.contains('on')) requestAnimationFrame(tick);
+      })();
+    }
+
+    async function poll() {
+      const s = await (await fetch('/api/agent')).json();
+      $('abar').style.width = Math.min(100, Math.max(0.5, s.progress_pct)) + '%';
+      const tm = Object.keys(s.truth_matrix || {}).length ? ` | truth_matrix: ${esc(JSON.stringify(s.truth_matrix))}` : '';
+      $('astat').innerHTML = `<b>${s.total.toLocaleString()}</b> / ${s.target.toLocaleString()} (${s.progress_pct}%) | queue ${s.queue.toLocaleString()} | ${s.rate_per_sec}/s | ${s.running ? 'running' : 'stopped'}<br>labels: ${esc(JSON.stringify(s.by_label))} | kinds: ${esc(JSON.stringify(s.by_kind))}${tm}`;
+      if ($('agent').classList.contains('on')) setTimeout(poll, 2500);
+    }
+    const ag = a => post('/api/agent/' + a, {}).then(poll);
+    async function agSubmit() { const v = $('aval').value.split('\n').map(s => s.trim()).filter(Boolean); await post('/api/agent/submit', { values: v }); $('aval').value = ''; poll(); }
+    async function agLoad() { const d = await post('/api/agent/load', { path: $('apath').value, truth: $('atruth').value }); alert(d.error || ('queued ' + d.queued.toLocaleString())); poll(); loadSample(); }
+
+    async function loadSample() {
+      const p = new URLSearchParams({ label: $('slabel').value, kind: $('skind').value, q: $('sq').value, limit: '25' });
+      const d = await (await fetch('/api/agent/sample?' + p)).json();
+      $('stbl').innerHTML = '<tr><th>Kind</th><th>Value</th><th>Label</th><th>Score</th><th>Tags</th><th>Source</th></tr>' +
+        (d.items || []).map(x => `<tr><td>${esc(x.kind)}</td><td><code>${esc(x.value)}</code></td><td>${vb(x.label)}</td><td>${x.score}</td><td><small>${esc(x.tags)}</small></td><td><small>${esc(x.source)}</small></td></tr>`).join('');
+    }
+
+    async function scrape() {
+      const urls = $('srcs').value.split('\n').map(s => s.trim()).filter(Boolean);
+      if (!urls.length) return;
+      $('scrout').textContent = 'push-scraping...';
+      const d = await post('/api/osint/scrape', { urls, depth: +$('osdepth').value, max_pages: +$('osmax').value, respect_robots: $('osrobots').checked });
+      $('scrout').innerHTML = '<table><tr><th>Seed URL</th><th>Pages</th><th>Queued IOCs</th><th>Hashes</th><th>.onion found</th><th>Status / Warnings</th></tr>' +
+        d.results.map(r => `<tr><td><code>${esc(r.url)}</code></td><td>${r.pages_fetched ?? 0}</td><td>${r.queued ?? 0}</td><td>${r.hashes_found ?? 0}</td><td><code>${esc((r.onions_found || []).join(', '))}</code></td><td>${esc(r.skipped || r.error || 'OK')}</td></tr>`).join('') + '</table>';
+    }
+
+    async function dorks() {
+      const d = await (await fetch('/api/osint/dorks?topic=' + encodeURIComponent($('topic').value))).json();
+      S.dorks = d.dorks || [];
+      $('dorkout').innerHTML = (d.categories || []).map(c => `<div style="margin-top:10px"><b>${esc(c.category)}</b>` +
+        c.items.map(it => `<div style="margin:4px 0"><code>${esc(it.query)}</code><br><a class="ext" href="${esc(it.ddg_url)}" target="_blank" rel="noopener">DuckDuckGo</a><a class="ext" href="${esc(it.google_url)}" target="_blank" rel="noopener">Google</a><a class="ext" href="${esc(it.ahmia_url)}" target="_blank" rel="noopener">Ahmia (.onion)</a></div>`).join('') + '</div>').join('');
+    }
+
+    function copyDorks() { if (S.dorks.length && navigator.clipboard) navigator.clipboard.writeText(S.dorks.join('\n')); }
+
+    async function pdf() {
+      $('repstat').textContent = 'building...';
+      const r = await fetch('/api/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ files: S.files.filter(f => !f.error), urls: S.urls, graph: S.graph, include_agent: $('repagent').checked }) });
+      const b = await r.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'malscope-report.pdf'; a.click(); $('repstat').textContent = 'downloaded';
+    }
+  </script>
+</body>
+
+</html>
